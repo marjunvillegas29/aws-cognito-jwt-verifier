@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
+    branches: ["**"] # branches only; version tags are tested by release.yml, which calls this workflow
   pull_request:
+  workflow_call: # lets release.yml run these checks before publishing
 
 permissions:
   contents: read

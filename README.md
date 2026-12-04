@@ -310,6 +310,24 @@ COGNITO_CLIENT_ID=your-app-client-id ACCESS_TOKEN=eyJ... ID_TOKEN=eyJ... \
 npm run check:real-token
 ```
 
+### Releasing
+
+Releases are published to npm by GitHub Actions ([release.yml](.github/workflows/release.yml)) when a version tag is pushed. 
+
+1. Commit your changes and add an entry to [CHANGELOG.md](CHANGELOG.md).
+2. Bump the version. This updates `package.json`, commits, and creates the `vX.Y.Z` tag:
+   ```bash
+   npm version patch   # bug fixes          2.0.0 -> 2.0.1
+   npm version minor   # new features        2.0.0 -> 2.1.0
+   npm version major   # breaking changes    2.0.0 -> 3.0.0
+   ```
+3. Push the commit and the tag:
+   ```bash
+   git push --follow-tags
+   ```
+
+The workflow runs every check on Node 20, 22 and 24, makes sure the tag matches `package.json`, and publishes. Prereleases such as `2.1.0-beta.0` (made with `npm version prerelease --preid=beta`) are published under the `beta` dist-tag, so `npm install aws-cognito-jwt-verifier` keeps installing the latest stable version.
+
 ## License
 
 [MIT](LICENSE)

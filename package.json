@@ -23,6 +23,14 @@
   ],
   "author": "Marjun Villegas",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marjunvillegas29/aws-cognito-jwt-verifier.git"
+  },
+  "homepage": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier#readme",
+  "bugs": {
+    "url": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/issues"
+  },
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
