@@ -24,14 +24,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No `registry-url` here on purpose: it writes a placeholder token to .npmrc, and npm then
+      # falls back to that token when trusted publishing fails, hiding the real error behind a 404.
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org
           cache: npm
 
       - name: Use an npm that supports trusted publishing (11.5.1 or later)
-        run: npm install --global npm@latest
+        run: |
+          npm install --global npm@latest
+          echo "npm $(npm --version)"
+
+      - name: Check this job can prove its identity to npm
+        run: |
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            echo "::error::No GitHub OIDC token available. The publish job needs 'permissions: id-token: write'."
+            exit 1
+          fi
+          echo "OIDC token available for ${GITHUB_REPOSITORY}, workflow ${GITHUB_WORKFLOW_REF}"
 
       - run: npm ci
 
@@ -63,4 +74,5 @@ jobs:
 
       - name: Publish to npm
         if: steps.published.outputs.exists != 'true'
-        run: npm publish --tag "${{ steps.version.outputs.dist_tag }}"
+        # --loglevel verbose prints npm's trusted-publishing (OIDC) messages if the login is rejected.
+        run: npm publish --tag "${{ steps.version.outputs.dist_tag }}" --loglevel verbose
