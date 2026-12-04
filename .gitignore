@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tgz
+
+# npm credentials: never commit tokens
+.npmrc

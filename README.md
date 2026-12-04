@@ -1,0 +1,315 @@
+# AWS Cognito JWT Verifier
+
+Verify JSON Web Tokens issued by an AWS Cognito user pool, with no runtime dependencies.
+
+> **Backend only (Node.js 20 or later).** Use it in your API server, not in browser code.
+
+It checks that a token:
+
+- is a well-formed JWT signed with RS256
+- has a valid signature, using the user pool's public keys (JWKS), which are downloaded once and cached
+- was issued by your user pool (`iss`)
+- has not expired (`exp`) and is already active (`nbf`)
+- is the expected kind of token (`token_use`: `access` or `id`)
+- was issued to one of your app clients (`client_id` for access tokens, `aud` for ID tokens)
+
+Works with Node.js 20 or later, in TypeScript, CommonJS and ES modules.
+
+## Where it runs
+
+This library uses Node.js's built-in `crypto` module, so it runs only in server code.
+
+| Environment | Supported |
+|---|---|
+| Express, Fastify, Koa, NestJS, Hapi | ✅ |
+| AWS Lambda (Node.js 20 or 22), including API Gateway Lambda authorizers | ✅ |
+| Next.js and Nuxt server code on the Node.js runtime (API routes, server actions, Nitro handlers) | ✅ |
+| Bun | ✅ |
+| Browser apps: React, Vue, Angular, Svelte | ❌ |
+| React Native | ❌ |
+| Edge runtimes: Cloudflare Workers, Next.js Edge runtime | ❌ |
+
+### Using it with a React, Vue or Angular front end
+
+Checking a token in the browser can't protect anything: users control the browser and can skip or change the check. Verify tokens on the server that serves your data:
+
+1. The front end signs in with Cognito (for example with Amplify or the Cognito hosted UI) and gets the tokens.
+2. The front end sends the access token to your API in the `Authorization: Bearer <token>` header.
+3. Your API verifies the token with this library before handling the request.
+
+To show the user's name or groups in the UI, decode the token without verifying it, for example with [`jwt-decode`](https://www.npmjs.com/package/jwt-decode). Never use a decoded but unverified token to decide what a user is allowed to do.
+
+### Example: Express middleware
+
+```typescript
+import express from "express";
+import { CognitoJwtVerifier } from "aws-cognito-jwt-verifier";
+
+const app = express();
+const verifier = new CognitoJwtVerifier();
+
+app.use(async (req, res, next) => {
+  const token = req.headers.authorization?.replace(/^Bearer /, "");
+  if (!token) return res.status(401).json({ message: "Missing token" });
+  try {
+    res.locals.user = await verifier.verify(token, {
+      region: "ap-southeast-1",
+      userPoolId: "ap-southeast-1_AbCdEfGhI",
+      tokenUse: "access",
+      clientId: "your-app-client-id",
+    });
+    next();
+  } catch {
+    res.status(401).json({ message: "Invalid token" });
+  }
+});
+```
+
+## Installation
+
+```bash
+npm install aws-cognito-jwt-verifier
+```
+
+## Usage
+
+The package works in both TypeScript and plain JavaScript. It ships compiled JavaScript with type definitions included, so you don't need to install any `@types` package.
+
+In every example, create **one** verifier and reuse it, so the user pool's public keys stay cached between requests.
+
+`verify()` takes these options:
+
+| Option | Description |
+|---|---|
+| `region` | AWS region of the user pool, e.g. `ap-southeast-1` |
+| `userPoolId` | Cognito user pool ID, e.g. `ap-southeast-1_AbCdEfGhI` |
+| `tokenUse` | `"access"`, `"id"`, or `null` to accept both |
+| `clientId` | Your app client ID: a string, an array of strings, or `null` to skip the check |
+
+### TypeScript
+
+```typescript
+import {
+  CognitoJwtVerifier,
+  JwtVerificationError,
+  type CognitoJwtPayload,
+} from "aws-cognito-jwt-verifier";
+
+const verifier = new CognitoJwtVerifier();
+
+export async function getUser(token: string): Promise<CognitoJwtPayload | null> {
+  try {
+    const payload = await verifier.verify(token, {
+      region: "ap-southeast-1",
+      userPoolId: "ap-southeast-1_AbCdEfGhI",
+      tokenUse: "access",
+      clientId: "your-app-client-id",
+    });
+    console.log(payload.sub, payload["cognito:groups"]);
+    return payload;
+  } catch (err) {
+    if (err instanceof JwtVerificationError) {
+      console.log(err.reason); // e.g. "TokenExpired", "InvalidSignature"
+    }
+    return null;
+  }
+}
+```
+
+### JavaScript (CommonJS, `require`)
+
+```javascript
+const { CognitoJwtVerifier, JwtVerificationError } = require("aws-cognito-jwt-verifier");
+
+const verifier = new CognitoJwtVerifier();
+
+async function getUser(token) {
+  try {
+    const payload = await verifier.verify(token, {
+      region: "ap-southeast-1",
+      userPoolId: "ap-southeast-1_AbCdEfGhI",
+      tokenUse: "access",
+      clientId: "your-app-client-id",
+    });
+    console.log(payload.sub, payload["cognito:groups"]);
+    return payload;
+  } catch (err) {
+    if (err instanceof JwtVerificationError) {
+      console.log(err.reason); // e.g. "TokenExpired", "InvalidSignature"
+    }
+    return null;
+  }
+}
+
+module.exports = { getUser };
+```
+
+With promises instead of `async`/`await`:
+
+```javascript
+verifier
+  .verify(token, {
+    region: "ap-southeast-1",
+    userPoolId: "ap-southeast-1_AbCdEfGhI",
+    tokenUse: "access",
+    clientId: "your-app-client-id",
+  })
+  .then((payload) => console.log(payload.sub))
+  .catch((err) => console.log(err.reason));
+```
+
+### JavaScript (ES modules, `import`)
+
+Use this in `.mjs` files, or when your `package.json` has `"type": "module"`.
+
+```javascript
+import { CognitoJwtVerifier, JwtVerificationError } from "aws-cognito-jwt-verifier";
+
+const verifier = new CognitoJwtVerifier();
+
+export async function getUser(token) {
+  try {
+    return await verifier.verify(token, {
+      region: "ap-southeast-1",
+      userPoolId: "ap-southeast-1_AbCdEfGhI",
+      tokenUse: "access",
+      clientId: "your-app-client-id",
+    });
+  } catch (err) {
+    if (err instanceof JwtVerificationError) {
+      console.log(err.reason);
+    }
+    return null;
+  }
+}
+```
+
+In plain JavaScript, editors such as VS Code still read the bundled type definitions, so you get autocomplete for the options and for `err.reason`.
+
+### Error reasons
+
+`JwtVerificationError.reason` is one of:
+
+`MalformedToken`, `UnsupportedAlgorithm`, `InvalidIssuer`, `InvalidKid`, `InvalidSignature`, `TokenExpired`, `TokenNotYetValid`, `InvalidTokenUse`, `InvalidClientId`, `JwksFetchFailed`, `InvalidConfiguration`.
+
+### Options
+
+```typescript
+new CognitoJwtVerifier({
+  jwksCacheTtlMs: 3600000,  // how long to reuse downloaded keys (default 1 hour)
+  fetchTimeoutMs: 5000,     // timeout for downloading keys (default 5 seconds)
+  clockToleranceSec: 0,     // allowed clock skew for exp/nbf (default 0)
+  fetch: customFetch,       // optional fetch implementation, e.g. for a proxy
+  maxTokenLength: 16384,    // longer tokens are rejected before decoding (default 16384)
+});
+```
+
+Numbers must be real numbers. The constructor throws a `JwtVerificationError` with reason `InvalidConfiguration` for anything else: strings, `NaN`, `Infinity`, negative values, or `0` where it isn't allowed. A setting that can't be read would otherwise switch a check off quietly; for example, a `NaN` clock tolerance would let expired tokens through. Convert environment variables first:
+
+```javascript
+new CognitoJwtVerifier({ clockToleranceSec: Number(process.env.JWT_CLOCK_TOLERANCE ?? 0) });
+```
+
+How the public keys are downloaded:
+
+- If a token uses a key ID the verifier hasn't seen, which happens after Cognito rotates its keys, it downloads the keys again, at most once a minute.
+- If a download fails, it waits 5 seconds before trying again, so an outage doesn't send a download request for every incoming token.
+- If refreshing expired keys fails, it keeps using the keys it already has for up to 24 hours, so a short Cognito outage doesn't reject every token.
+- Redirects are not followed.
+
+## Legacy API (v1)
+
+> **Warning:** `checkJwt()` is kept only so 1.x code keeps working. Use `verify()` in new code. `checkJwt()` is less safe in two ways:
+>
+> - It accepts **any** token from the user pool: ID tokens where you expect access tokens, and tokens issued to **any** app client in the pool.
+> - It always returns a string, even when the token is invalid, and a non-empty string is always truthy. Code like `if (await verifier.checkJwt(...))` lets **every** token through. Always `JSON.parse()` the result and check `status === true`.
+
+`checkJwt()` still works the way it did in 1.x. It resolves, and never rejects, with a **JSON string**:
+
+TypeScript:
+
+```typescript
+import { CognitoJwtVerifier, type CheckJwtResult } from "aws-cognito-jwt-verifier";
+
+const verifier = new CognitoJwtVerifier();
+const result: CheckJwtResult = JSON.parse(
+  await verifier.checkJwt(token, "ap-southeast-1", "ap-southeast-1_AbCdEfGhI"),
+);
+// { status: true, code: 200, message: "Congrats! Your token is valid", data: { ...payload } }
+// { status: false, code: 401, message: "TokenExpiredError" }
+```
+
+JavaScript:
+
+```javascript
+const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
+
+const verifier = new CognitoJwtVerifier();
+verifier.checkJwt(token, "ap-southeast-1", "ap-southeast-1_AbCdEfGhI").then((res) => {
+  const result = JSON.parse(res);
+  console.log(result.status, result.message);
+});
+```
+
+## Upgrading from 1.x
+
+The full list of changes is in [CHANGELOG.md](CHANGELOG.md).
+
+- Requires Node.js 20 or later. `axios`, `jsonwebtoken` and `jwk-to-pem` are no longer needed.
+- Fixes a bug where tokens signed with the first key in the user pool's JWKS were always rejected.
+- An unknown `kid` now returns `"Invalid kid"` instead of failing with an internal error.
+- Error messages no longer include values taken from the token (such as `kid`, `iss` or `alg`), so they are safe to log.
+- Tokens must be strict base64url, so each token has exactly one valid spelling. Tokens longer than `maxTokenLength` (16384 characters by default) are rejected.
+- `getPublicKey()` only accepts Cognito issuer URLs (`https://cognito-idp.<region>.amazonaws.com/<userPoolId>`).
+- Constructor options are validated. Invalid values, such as a string or `NaN` for `clockToleranceSec`, now throw instead of being used.
+- Error messages no longer contain the token, and errors are no longer written to `console.log`.
+- `checkJwt()` and `getPublicKey()` keep their signatures. `getPublicKey()` now returns every key.
+- `checkJwt()` returns error messages in the 1.x format, such as `TokenExpiredError` and `JsonWebTokenError`. A malformed token now gives `"Not a valid JWT Token"`, without the token itself.
+
+## Security notes
+
+- **Hard-code the region and user pool ID, or read them from your own configuration.** Never take them from the request or from the token itself. Anyone can create their own Cognito user pool, so an app that verifies against whichever pool a token names would accept an attacker's tokens.
+- **Always set `tokenUse` and `clientId`.** Passing `null` accepts ID tokens where you expect access tokens, and tokens issued to any app client in the pool.
+- **Revoked tokens stay valid until they expire.** Verification happens locally, without calling AWS, so a token that was revoked (for example with Cognito's `RevokeToken` or global sign-out) still passes until its `exp` time. Keep token lifetimes short. If you need instant revocation, also keep a blocklist of the `jti` or `origin_jti` claim.
+- **Only show `err.reason` or a generic message to users.** Error messages never include values from the token, but they're meant for your logs, not for end users.
+
+To report a security problem, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## Development
+
+```bash
+npm install
+npm test         # build with tsc, then run the tests with node --test
+npm run check    # typecheck + lint + format check + tests (also runs before npm publish)
+npm run format   # format the code with Prettier
+```
+
+Project layout:
+
+```text
+src/
+  index.ts      public exports (the only entry point)
+  verifier.ts   CognitoJwtVerifier: verify(), plus the legacy checkJwt() and getPublicKey()
+  token.ts      splitting and decoding a JWT, algorithm and signature checks
+  claims.ts     issuer, expiry, token_use and client ID checks
+  jwks.ts       downloading and caching the user pool's public keys
+  issuer.ts     building and validating Cognito issuer URLs
+  options.ts    constructor option defaults and validation
+  legacy.ts     the v1.x checkJwt() result format
+  errors.ts     JwtVerificationError and its reasons
+  types.ts      public TypeScript types
+test/           tests run against the built dist/, the way users load the package
+scripts/        check-real-token.js, for testing against a real user pool
+```
+
+To check the build against real tokens from your own user pool (tokens are read from environment variables and never printed):
+
+```bash
+COGNITO_REGION=ap-southeast-1 COGNITO_USER_POOL_ID=ap-southeast-1_AbCdEfGhI \
+COGNITO_CLIENT_ID=your-app-client-id ACCESS_TOKEN=eyJ... ID_TOKEN=eyJ... \
+npm run check:real-token
+```
+
+## License
+
+[MIT](LICENSE)

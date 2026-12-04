@@ -1,0 +1,45 @@
+# Changelog
+
+## 2.0.0
+
+A rewrite of the library with no runtime dependencies. Code written for 1.x keeps working: `checkJwt()` and `getPublicKey()` keep their signatures, and `checkJwt()` keeps its JSON string result.
+
+### Breaking changes
+
+- Requires Node.js 20 or later.
+- Constructor options are now validated. Invalid values, such as a string or `NaN` for `clockToleranceSec`, throw a `JwtVerificationError` with reason `InvalidConfiguration`.
+- `checkJwt()` messages changed in a few cases:
+  - An unknown key ID returns `"Invalid kid"`, without the key ID.
+  - A malformed token returns `"Not a valid JWT Token"`, without the token.
+- `getPublicKey()` only accepts Cognito issuer URLs (`https://cognito-idp.<region>.amazonaws.com/<userPoolId>`).
+- Errors are no longer written to `console.log`.
+
+### Added
+
+- `verify(token, options)`: resolves with the token's payload, or throws a `JwtVerificationError` with a `reason`. It can also check `token_use` and the app client ID (`client_id` for access tokens, `aud` for ID tokens).
+- TypeScript types: `CognitoJwtPayload`, `VerifyOptions`, `CognitoJwtVerifierOptions`, `CheckJwtResult`, `JwtErrorReason`, `Jwk`, `FetchLike`.
+- Constructor options: `jwksCacheTtlMs`, `fetchTimeoutMs`, `clockToleranceSec`, `maxTokenLength` and `fetch`.
+- The user pool's public keys are cached for 1 hour and downloaded again when Cognito rotates them.
+- Works with ES modules (`import`) as well as CommonJS (`require`).
+
+### Fixed
+
+- Tokens signed with the first key of the user pool's key set were always rejected.
+- An unknown key ID caused an internal error instead of a clear "Invalid kid" result.
+- The public keys were downloaded on every call.
+
+### Security
+
+- Removed `axios@0.19`, `jsonwebtoken@8` and `jwk-to-pem`, which had known vulnerabilities. The library now uses only Node.js built-ins.
+- Only RS256 tokens are accepted. Tokens using `none`, `HS256` or other algorithms are rejected.
+- Each token has exactly one valid spelling: token parts must be strict base64url.
+- Tokens longer than `maxTokenLength` (16384 characters by default) are rejected before they're decoded.
+- Error messages never include values taken from the token.
+- The region and user pool ID are checked against a strict pattern before they're used in a URL.
+- Failed key downloads wait 5 seconds before retrying.
+- While a refresh fails, the existing keys stay in use for up to 24 hours.
+- Redirects are not followed.
+
+## 1.3.7 and earlier
+
+Original releases (2020–2022).
