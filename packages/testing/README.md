@@ -7,6 +7,23 @@ A fake Cognito user pool for your tests. It makes signed access and ID tokens th
 npm install --save-dev aws-cognito-jwt-verifier-testing
 ```
 
+## Why use it
+
+Testing code that checks Cognito tokens is usually painful. You either sign in to a real user pool, mock the verifier away, or
+skip the auth tests. This package lets you test the real thing, fast.
+
+- **No AWS needed.** No user pool, no test users, no passwords, no secrets in CI.
+- **Works offline and fast.** No network calls, so tests run in milliseconds and never fail because AWS is slow or down.
+- **Tests your real auth code.** The tokens are really signed and checked by the real verifier, so you test what runs in
+  production, not a mock that always says "yes".
+- **Easy to test the failure cases.** Expired tokens, wrong client, wrong token type, missing scopes or groups: one option
+  each. These are hard to get from a real user pool.
+- **Any user you need.** Set `sub`, `username`, `groups`, `scope`, `email` or any claim to test admin users, normal
+  users and everything in between.
+- **Looks like Cognito.** Tokens have the same claims Cognito puts in them (`token_use`, `client_id`, `aud`,
+  `cognito:groups`, …).
+- **Zero dependencies, TypeScript types included.** Works with any test runner: `node:test`, Jest, Vitest, Mocha.
+
 ## Usage
 
 ```js
