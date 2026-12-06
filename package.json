@@ -50,6 +50,9 @@
   "files": [
     "dist"
   ],
+  "workspaces": [
+    "packages/*"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"

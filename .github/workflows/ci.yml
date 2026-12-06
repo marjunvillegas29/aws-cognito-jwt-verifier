@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run typecheck --workspaces
       - run: npm run lint
       - run: npm run format:check
 
@@ -37,5 +38,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm test --workspaces
       - name: Check what would be published
         run: npm pack --dry-run

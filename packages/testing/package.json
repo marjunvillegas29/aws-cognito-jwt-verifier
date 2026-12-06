@@ -1,0 +1,48 @@
+{
+  "name": "aws-cognito-jwt-verifier-testing",
+  "version": "0.1.0",
+  "description": "Fake AWS Cognito user pool for tests: make signed access and ID tokens for aws-cognito-jwt-verifier, no AWS needed.",
+  "keywords": [
+    "aws",
+    "cognito",
+    "jwt",
+    "testing",
+    "mock",
+    "aws-cognito-jwt-verifier"
+  ],
+  "author": "Marjun Villegas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marjunvillegas29/aws-cognito-jwt-verifier.git",
+    "directory": "packages/testing"
+  },
+  "homepage": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/tree/master/packages/testing#readme",
+  "bugs": {
+    "url": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/issues"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && npm run build --prefix ../.. && node --test test/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm test"
+  }
+}
