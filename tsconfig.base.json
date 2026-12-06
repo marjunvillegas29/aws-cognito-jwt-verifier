@@ -4,8 +4,6 @@
     "module": "commonjs",
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
-    "rootDir": "src",
-    "outDir": "dist",
     "declaration": true,
     "sourceMap": true,
     "inlineSources": true,
@@ -23,6 +21,5 @@
     "isolatedModules": true,
     "esModuleInterop": true,
     "skipLibCheck": true
-  },
-  "include": ["src"]
+  }
 }

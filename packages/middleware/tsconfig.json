@@ -1,10 +1,8 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist",
-    // Types of the main package, from its build (npm run build at the repo root).
-    "paths": { "aws-cognito-jwt-verifier": ["../../dist/index.d.ts"] }
+    "outDir": "dist"
   },
   "include": ["src"]
 }

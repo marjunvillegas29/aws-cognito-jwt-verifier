@@ -19,8 +19,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run typecheck --workspaces
+      - run: npm run typecheck # every package
       - run: npm run lint
       - run: npm run format:check
 
@@ -37,7 +36,6 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm test --workspaces
+      - run: npm test # every package
       - name: Check what would be published
-        run: npm pack --dry-run
+        run: npm pack --dry-run --workspaces

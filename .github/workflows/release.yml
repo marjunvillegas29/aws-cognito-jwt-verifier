@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*.*.*" # aws-cognito-jwt-verifier (repo root)
+      - "v*.*.*" # aws-cognito-jwt-verifier (packages/verifier)
       - "testing-v*.*.*" # aws-cognito-jwt-tester (packages/testing)
       - "middleware-v*.*.*" # aws-cognito-jwt-middleman (packages/middleware)
       - "authorizer-v*.*.*" # aws-cognito-jwt-lambda-authorizer (packages/authorizer)
@@ -57,7 +57,7 @@ jobs:
             testing-v*) echo "dir=packages/testing" >> "$GITHUB_OUTPUT" ;;
             middleware-v*) echo "dir=packages/middleware" >> "$GITHUB_OUTPUT" ;;
             authorizer-v*) echo "dir=packages/authorizer" >> "$GITHUB_OUTPUT" ;;
-            *) echo "dir=." >> "$GITHUB_OUTPUT" ;;
+            *) echo "dir=packages/verifier" >> "$GITHUB_OUTPUT" ;;
           esac
 
       - name: Check the tag matches package.json

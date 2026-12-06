@@ -4,11 +4,11 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "coverage/", "packages/*/dist/"] },
+  { ignores: ["**/dist/", "**/node_modules/", "coverage/"] },
 
   // Library source: type-aware rules.
   {
-    files: ["src/**/*.ts", "packages/*/src/**/*.ts"],
+    files: ["packages/*/src/**/*.ts"],
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -21,7 +21,7 @@ export default tseslint.config(
 
   // Tests and scripts: plain CommonJS JavaScript running on Node.
   {
-    files: ["test/**/*.js", "scripts/**/*.js", "packages/*/test/**/*.js"],
+    files: ["packages/*/test/**/*.js", "packages/*/scripts/**/*.js"],
     extends: [js.configs.recommended],
     languageOptions: { sourceType: "commonjs", globals: globals.node },
   },

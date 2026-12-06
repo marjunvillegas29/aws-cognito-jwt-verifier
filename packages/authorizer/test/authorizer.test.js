@@ -2,8 +2,8 @@
 // The authorizer with the event shapes API Gateway sends, and tokens from the tester package.
 const { test, before } = require("node:test");
 const assert = require("node:assert/strict");
-const { CognitoJwtVerifier } = require("../../../dist");
-const { createTestUserPool } = require("../../testing/dist");
+const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
+const { createTestUserPool } = require("aws-cognito-jwt-tester");
 const { cognitoAuthorizer } = require("../dist");
 
 const methodArn = "arn:aws:execute-api:us-east-1:123456789012:abc123/prod/GET/orders";

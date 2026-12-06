@@ -1,6 +1,6 @@
 {
   "name": "aws-cognito-jwt-lambda-authorizer",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "API Gateway Lambda authorizer for AWS Cognito tokens: REST, HTTP and WebSocket APIs, with group and scope checks. Built on aws-cognito-jwt-verifier.",
   "keywords": [
     "aws",
@@ -45,8 +45,8 @@
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc",
-    "typecheck": "npm run build --prefix ../.. && tsc --noEmit",
-    "test": "npm run build --prefix ../.. && npm run build --prefix ../testing && npm run build && node --test test/*.test.js",
+    "typecheck": "npm run build -w aws-cognito-jwt-verifier && tsc --noEmit",
+    "test": "npm run build -w aws-cognito-jwt-verifier && npm run build -w aws-cognito-jwt-tester && npm run build && node --test test/*.test.js",
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "peerDependencies": {

@@ -1,0 +1,66 @@
+{
+  "name": "aws-cognito-jwt-verifier",
+  "version": "2.3.0",
+  "description": "Verify AWS Cognito JWTs (access and ID tokens) in Node.js, browsers and edge runtimes. Zero dependencies, TypeScript types included.",
+  "keywords": [
+    "aws",
+    "aws cognito",
+    "cognito",
+    "cognito user pool",
+    "jwt",
+    "jwks",
+    "json web token",
+    "jwt verify",
+    "token verification",
+    "access token",
+    "id token",
+    "authentication",
+    "node",
+    "backend",
+    "express",
+    "lambda",
+    "typescript",
+    "browser",
+    "frontend",
+    "react",
+    "vue",
+    "cloudflare workers",
+    "edge"
+  ],
+  "author": "Marjun Villegas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marjunvillegas29/aws-cognito-jwt-verifier.git",
+    "directory": "packages/verifier"
+  },
+  "homepage": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/tree/master/packages/verifier#readme",
+  "bugs": {
+    "url": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/issues"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.js",
+    "check:real-token": "npm run build && node scripts/check-real-token.js",
+    "prepublishOnly": "npm run typecheck && npm test"
+  }
+}

@@ -1,7 +1,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { CognitoJwtVerifier } = require("../../../dist");
+const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
 const { createTestUserPool } = require("../dist");
 
 test("access tokens pass the real verifier", async () => {

@@ -2,8 +2,8 @@
 // Each adapter, run inside the real framework, with tokens from the testing package.
 const { test, before } = require("node:test");
 const assert = require("node:assert/strict");
-const { CognitoJwtVerifier } = require("../../../dist");
-const { createTestUserPool } = require("../../testing/dist");
+const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
+const { createTestUserPool } = require("aws-cognito-jwt-tester");
 const { authenticate } = require("../dist");
 
 let pool, verifier, tokens;
