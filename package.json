@@ -1,7 +1,7 @@
 {
   "name": "aws-cognito-jwt-verifier",
   "version": "2.1.1",
-  "description": "Verify AWS Cognito JWTs (access and ID tokens) in Node.js. Zero dependencies, TypeScript types included.",
+  "description": "Verify AWS Cognito JWTs (access and ID tokens) in Node.js, browsers and edge runtimes. Zero dependencies, TypeScript types included.",
   "keywords": [
     "aws",
     "aws cognito",
@@ -19,7 +19,13 @@
     "backend",
     "express",
     "lambda",
-    "typescript"
+    "typescript",
+    "browser",
+    "frontend",
+    "react",
+    "vue",
+    "cloudflare workers",
+    "edge"
   ],
   "author": "Marjun Villegas",
   "license": "MIT",

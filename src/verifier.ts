@@ -1,5 +1,6 @@
 import { assertClaims, assertIssuer } from "./claims";
 import { issuerFor, parseIssuerUrl } from "./issuer";
+import { bytesToBase64 } from "./encoding";
 import { JwksCache } from "./jwks";
 import { legacyFailure, legacySuccess } from "./legacy";
 import { resolveOptions, resolveTokenRules } from "./options";
@@ -34,7 +35,7 @@ export class CognitoJwtVerifier {
     assertIssuer(decoded.payload, issuer);
 
     const key = await this.#jwks.getKey(issuer, kid);
-    assertValidSignature(decoded, key);
+    await assertValidSignature(decoded, key);
 
     return assertClaims(decoded.payload, {
       clockToleranceSec: this.#options.clockToleranceSec,
@@ -54,11 +55,15 @@ export class CognitoJwtVerifier {
   async getPublicKey(cognitoIssuer: string): Promise<Record<string, { instance: Jwk; pem: string }>> {
     const keys = await this.#jwks.getKeys(parseIssuerUrl(cognitoIssuer));
     // Object.fromEntries defines own properties, so a kid like "__proto__" can't replace the prototype.
-    return Object.fromEntries(
-      [...keys].map(([kid, { jwk, key }]) => [
-        kid,
-        { instance: jwk, pem: key.export({ type: "spki", format: "pem" }).toString() },
-      ]),
+    const entries = await Promise.all(
+      [...keys].map(async ([kid, { jwk, key }]) => [kid, { instance: jwk, pem: await toPem(key) }] as const),
     );
+    return Object.fromEntries(entries);
   }
+}
+
+async function toPem(key: CryptoKey): Promise<string> {
+  const der = new Uint8Array(await crypto.subtle.exportKey("spki", key));
+  const lines = bytesToBase64(der).match(/.{1,64}/g) ?? [];
+  return `-----BEGIN PUBLIC KEY-----\n${lines.join("\n")}\n-----END PUBLIC KEY-----\n`;
 }

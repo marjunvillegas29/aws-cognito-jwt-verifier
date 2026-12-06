@@ -1,5 +1,4 @@
-import { verify as cryptoVerify } from "node:crypto";
-import type { KeyObject } from "node:crypto";
+import { base64UrlToBytes, bytesToBase64Url, utf8Decode, utf8Encode } from "./encoding";
 import { JwtVerificationError } from "./errors";
 
 /** Characters allowed in one JWT segment (unpadded base64url). */
@@ -13,7 +12,7 @@ export interface DecodedToken {
   payload: JsonObject;
   /** `<header>.<payload>` exactly as in the token: the bytes the signature covers. */
   signingInput: string;
-  signature: Buffer;
+  signature: Uint8Array<ArrayBuffer>;
 }
 
 export function decodeToken(token: unknown, maxLength: number): DecodedToken {
@@ -29,10 +28,10 @@ export function decodeToken(token: unknown, maxLength: number): DecodedToken {
   }
   const [h = "", p = "", s = ""] = parts;
   try {
-    const header: unknown = JSON.parse(Buffer.from(h, "base64url").toString("utf8"));
-    const payload: unknown = JSON.parse(Buffer.from(p, "base64url").toString("utf8"));
+    const header: unknown = JSON.parse(utf8Decode(base64UrlToBytes(h)));
+    const payload: unknown = JSON.parse(utf8Decode(base64UrlToBytes(p)));
     if (!isJsonObject(header) || !isJsonObject(payload)) throw new Error("not a JSON object");
-    return { header, payload, signingInput: `${h}.${p}`, signature: Buffer.from(s, "base64url") };
+    return { header, payload, signingInput: `${h}.${p}`, signature: base64UrlToBytes(s) };
   } catch (cause) {
     throw new JwtVerificationError("MalformedToken", "Not a valid JWT", { cause });
   }
@@ -54,15 +53,23 @@ export function readKeyId(header: JsonObject): string {
 }
 
 /** @throws JwtVerificationError with reason `InvalidSignature`. */
-export function assertValidSignature(token: DecodedToken, key: KeyObject): void {
-  if (!cryptoVerify("RSA-SHA256", Buffer.from(token.signingInput), key, token.signature)) {
+export async function assertValidSignature(token: DecodedToken, key: CryptoKey): Promise<void> {
+  // Web Crypto (browsers, Node.js 20+, edge runtimes). The key was imported for RS256 only.
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, token.signature, utf8Encode(token.signingInput));
+  if (!valid) {
     throw new JwtVerificationError("InvalidSignature", "Invalid signature");
   }
 }
 
 /** Strict base64url that re-encodes to exactly the same text (no padding, no spare bits set). */
 function isCanonicalBase64Url(part: string): boolean {
-  return BASE64URL_RE.test(part) && Buffer.from(part, "base64url").toString("base64url") === part;
+  // A length of 4n+1 can't be valid base64 (it would hold 6 bits of a byte).
+  if (!BASE64URL_RE.test(part) || part.length % 4 === 1) return false;
+  try {
+    return bytesToBase64Url(base64UrlToBytes(part)) === part;
+  } catch {
+    return false;
+  }
 }
 
 function isJsonObject(value: unknown): value is JsonObject {

@@ -2,7 +2,7 @@
 
 Verify JSON Web Tokens issued by an AWS Cognito user pool, with no runtime dependencies.
 
-> **Backend only (Node.js 20 or later).** Use it in your API server, not in browser code.
+> **Runs on servers, in browsers and on edge runtimes.** It uses only web standards (Web Crypto, `fetch`), so the same package works in Node.js, React/Vue/Angular apps, Cloudflare Workers and more.
 
 It checks that a token:
 
@@ -13,31 +13,50 @@ It checks that a token:
 - is the expected kind of token (`token_use`: `access` or `id`)
 - was issued to one of your app clients (`client_id` for access tokens, `aud` for ID tokens)
 
-Works with Node.js 20 or later, in TypeScript, CommonJS and ES modules.
+Works in TypeScript and JavaScript, with CommonJS and ES modules.
 
 ## Where it runs
 
-This library uses Node.js's built-in `crypto` module, so it runs only in server code.
-
 | Environment | Supported |
 |---|---|
-| Express, Fastify, Koa, NestJS, Hapi | ✅ |
-| AWS Lambda (Node.js 20 or 22), including API Gateway Lambda authorizers | ✅ |
-| Next.js and Nuxt server code on the Node.js runtime (API routes, server actions, Nitro handlers) | ✅ |
-| Bun | ✅ |
-| Browser apps: React, Vue, Angular, Svelte | ❌ |
-| React Native | ❌ |
-| Edge runtimes: Cloudflare Workers, Next.js Edge runtime | ❌ |
+| Node.js 20 or later: Express, Fastify, Koa, NestJS, Hapi | ✅ |
+| AWS Lambda (Node.js 20 or later), including API Gateway Lambda authorizers | ✅ |
+| Next.js and Nuxt, on both the Node.js and Edge runtimes | ✅ |
+| Browser apps: React, Vue, Angular, Svelte (modern browsers) | ✅ |
+| Edge runtimes: Cloudflare Workers, Vercel Edge, Deno, Bun | ✅ |
+| React Native | ⚠️ Only with a Web Crypto polyfill (React Native has no `crypto.subtle`) |
 
-### Using it with a React, Vue or Angular front end
+The library needs these standard globals: `crypto.subtle`, `fetch`, `AbortSignal.timeout`, `atob`/`btoa` and `TextEncoder`/`TextDecoder`. Cognito's key endpoint allows requests from any website (CORS), so browsers can download the keys directly. The test suite runs it in Node.js and in a sandbox that has only these browser globals.
 
-Checking a token in the browser can't protect anything: users control the browser and can skip or change the check. Verify tokens on the server that serves your data:
+### In the browser: for convenience, not security
+
+Verifying a token in the browser is useful for the user experience, for example to notice an expired session and sign the user in again before calling your API. It **can't protect your data**: users control their browser and can skip or change any check. Your API must still verify every token on the server:
 
 1. The front end signs in with Cognito (for example with Amplify or the Cognito hosted UI) and gets the tokens.
 2. The front end sends the access token to your API in the `Authorization: Bearer <token>` header.
 3. Your API verifies the token with this library before handling the request.
 
-To show the user's name or groups in the UI, decode the token without verifying it, for example with [`jwt-decode`](https://www.npmjs.com/package/jwt-decode). Never use a decoded but unverified token to decide what a user is allowed to do.
+Example in a React or Vue app:
+
+```typescript
+import { CognitoJwtVerifier } from "aws-cognito-jwt-verifier";
+
+const verifier = new CognitoJwtVerifier();
+
+export async function isSessionValid(accessToken: string): Promise<boolean> {
+  try {
+    await verifier.verify(accessToken, {
+      region: "ap-southeast-1",
+      userPoolId: "ap-southeast-1_AbCdEfGhI",
+      tokenUse: "access",
+      clientId: "your-app-client-id",
+    });
+    return true;
+  } catch {
+    return false; // expired or invalid: send the user to sign in again
+  }
+}
+```
 
 ### Example: Express middleware
 
@@ -293,6 +312,7 @@ src/
   index.ts      public exports (the only entry point)
   verifier.ts   CognitoJwtVerifier: verify(), plus the legacy checkJwt() and getPublicKey()
   token.ts      splitting and decoding a JWT, algorithm and signature checks
+  encoding.ts   base64url and UTF-8 helpers using only web standards
   claims.ts     issuer, expiry, token_use and client ID checks
   jwks.ts       downloading and caching the user pool's public keys
   issuer.ts     building and validating Cognito issuer URLs

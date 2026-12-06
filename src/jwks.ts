@@ -1,5 +1,3 @@
-import { createPublicKey } from "node:crypto";
-import type { JsonWebKey, KeyObject } from "node:crypto";
 import { JwtVerificationError } from "./errors";
 import { jwksUrl } from "./issuer";
 import type { FetchLike, Jwk } from "./types";
@@ -13,7 +11,7 @@ const MAX_STALE_MS = 24 * 60 * 60 * 1000;
 
 export interface PublicKey {
   jwk: Jwk;
-  key: KeyObject;
+  key: CryptoKey;
 }
 
 interface KeySet {
@@ -43,7 +41,7 @@ export class JwksCache {
   }
 
   /** @throws JwtVerificationError with reason `InvalidKid` or `JwksFetchFailed`. */
-  async getKey(issuer: string, kid: string): Promise<KeyObject> {
+  async getKey(issuer: string, kid: string): Promise<CryptoKey> {
     let set = await this.#load(issuer, false);
     let entry = set.keys.get(kid);
     // Unknown kid: Cognito may have rotated its keys, so refresh (rate-limited).
@@ -125,12 +123,12 @@ export class JwksCache {
     } catch (cause) {
       throw new JwtVerificationError("JwksFetchFailed", `Could not fetch JWKS from ${url}`, { cause });
     }
-    return { keys: parseKeys(body, url), fetchedAt: Date.now() };
+    return { keys: await parseKeys(body, url), fetchedAt: Date.now() };
   }
 }
 
 /** Turns a JWKS document into usable RSA public keys, skipping any key that isn't one. */
-function parseKeys(body: unknown, url: string): Map<string, PublicKey> {
+async function parseKeys(body: unknown, url: string): Promise<Map<string, PublicKey>> {
   const list = (body as { keys?: unknown } | null)?.keys;
   if (!Array.isArray(list)) {
     throw new JwtVerificationError("JwksFetchFailed", `JWKS from ${url} has no keys`);
@@ -141,10 +139,21 @@ function parseKeys(body: unknown, url: string): Map<string, PublicKey> {
     // Only keys meant for RS256 signatures (a key without `use` or `alg` is accepted, as the spec allows).
     if ((jwk.use !== undefined && jwk.use !== "sig") || (jwk.alg !== undefined && jwk.alg !== "RS256")) continue;
     try {
-      keys.set(jwk.kid, { jwk, key: createPublicKey({ key: jwk as JsonWebKey, format: "jwk" }) });
+      keys.set(jwk.kid, { jwk, key: await importRs256Key(jwk) });
     } catch {
       // Not a valid RSA public key: skip it rather than failing the whole set.
     }
   }
   return keys;
+}
+
+function importRs256Key(jwk: Jwk): Promise<CryptoKey> {
+  const { kty, n, e } = jwk;
+  return crypto.subtle.importKey(
+    "jwk",
+    { kty, n, e, alg: "RS256", ext: true } as JsonWebKey,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    true,
+    ["verify"],
+  );
 }

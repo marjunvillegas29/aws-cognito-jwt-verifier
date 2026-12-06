@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Runs in browsers and on edge runtimes (Cloudflare Workers, Vercel and Next.js Edge, Deno, Bun) as well as Node.js. The library now uses only web standards (Web Crypto, `fetch`, `atob`/`btoa`, `TextEncoder`/`TextDecoder`) instead of Node.js's `crypto` module and `Buffer`. The API is unchanged.
+
 ### Changed
 
 - `verify()` now validates its `tokenUse` and `clientId` options. A missing or invalid value, such as `tokenUse: undefined`, `tokenUse: "Access"` or `clientId: []`, rejects with reason `InvalidConfiguration`. Before, every token was rejected with a misleading reason such as `InvalidTokenUse` or `InvalidClientId`.
