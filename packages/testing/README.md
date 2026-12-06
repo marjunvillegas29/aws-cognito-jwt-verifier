@@ -1,10 +1,10 @@
-# aws-cognito-jwt-verifier-testing
+# aws-cognito-jwt-tester
 
 A fake Cognito user pool for your tests. It makes signed access and ID tokens that
 [aws-cognito-jwt-verifier](https://www.npmjs.com/package/aws-cognito-jwt-verifier) accepts, with no AWS account and no network.
 
 ```sh
-npm install --save-dev aws-cognito-jwt-verifier-testing
+npm install --save-dev aws-cognito-jwt-tester
 ```
 
 ## Why use it
@@ -28,7 +28,7 @@ skip the auth tests. This package lets you test the real thing, fast.
 
 ```js
 const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
-const { createTestUserPool } = require("aws-cognito-jwt-verifier-testing");
+const { createTestUserPool } = require("aws-cognito-jwt-tester");
 
 const pool = await createTestUserPool();
 const verifier = new CognitoJwtVerifier({ ...pool.verifierOptions, tokenUse: "access" });

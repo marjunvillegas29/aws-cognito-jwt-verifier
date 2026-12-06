@@ -1,0 +1,100 @@
+{
+  "name": "aws-cognito-jwt-middleman",
+  "version": "0.1.0",
+  "description": "Cognito JWT auth middleware for Express, Fastify, Hono, Next.js and any web-standard runtime, built on aws-cognito-jwt-verifier.",
+  "keywords": [
+    "aws",
+    "cognito",
+    "jwt",
+    "middleware",
+    "auth",
+    "express",
+    "fastify",
+    "hono",
+    "nextjs",
+    "nestjs",
+    "cloudflare workers",
+    "aws-cognito-jwt-verifier"
+  ],
+  "author": "Marjun Villegas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marjunvillegas29/aws-cognito-jwt-verifier.git",
+    "directory": "packages/middleware"
+  },
+  "homepage": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/tree/master/packages/middleware#readme",
+  "bugs": {
+    "url": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/issues"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./express": {
+      "types": "./dist/express.d.ts",
+      "default": "./dist/express.js"
+    },
+    "./fastify": {
+      "types": "./dist/fastify.d.ts",
+      "default": "./dist/fastify.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "default": "./dist/hono.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "default": "./dist/web.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "express": [
+        "dist/express.d.ts"
+      ],
+      "fastify": [
+        "dist/fastify.d.ts"
+      ],
+      "hono": [
+        "dist/hono.d.ts"
+      ],
+      "web": [
+        "dist/web.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "typecheck": "npm run build --prefix ../.. && tsc --noEmit",
+    "test": "npm run build --prefix ../.. && npm run build --prefix ../testing && npm run build && node --test test/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "aws-cognito-jwt-verifier": "^2.3.0",
+    "hono": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "hono": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "express": "^5.3.0",
+    "fastify": "^5.12.8",
+    "hono": "^4.13.23"
+  }
+}

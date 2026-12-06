@@ -1,5 +1,5 @@
 {
-  "name": "aws-cognito-jwt-verifier-testing",
+  "name": "aws-cognito-jwt-tester",
   "version": "0.1.2",
   "description": "Fake AWS Cognito user pool for tests: make signed access and ID tokens for aws-cognito-jwt-verifier, no AWS needed.",
   "keywords": [
