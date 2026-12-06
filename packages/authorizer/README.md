@@ -1,10 +1,10 @@
-# aws-cognito-jwt-authorizer
+# aws-cognito-jwt-lambda-authorizer
 
 An API Gateway Lambda authorizer for AWS Cognito tokens, in three lines. Works with REST APIs, HTTP APIs and WebSocket
 APIs. Built on [aws-cognito-jwt-verifier](https://www.npmjs.com/package/aws-cognito-jwt-verifier).
 
 ```sh
-npm install aws-cognito-jwt-verifier aws-cognito-jwt-authorizer
+npm install aws-cognito-jwt-verifier aws-cognito-jwt-lambda-authorizer
 ```
 
 ## Why use it
@@ -33,7 +33,7 @@ API Gateway has a built-in Cognito authorizer, but it can't do everything:
 ```js
 // authorizer.js
 const { CognitoJwtVerifier } = require("aws-cognito-jwt-verifier");
-const { cognitoAuthorizer } = require("aws-cognito-jwt-authorizer");
+const { cognitoAuthorizer } = require("aws-cognito-jwt-lambda-authorizer");
 
 const verifier = new CognitoJwtVerifier({
   userPoolId: "ap-southeast-1_AbCdEfGhI",

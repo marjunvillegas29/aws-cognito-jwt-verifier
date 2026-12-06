@@ -6,7 +6,7 @@ on:
       - "v*.*.*" # aws-cognito-jwt-verifier (repo root)
       - "testing-v*.*.*" # aws-cognito-jwt-tester (packages/testing)
       - "middleware-v*.*.*" # aws-cognito-jwt-middleman (packages/middleware)
-      - "authorizer-v*.*.*" # aws-cognito-jwt-authorizer (packages/authorizer)
+      - "authorizer-v*.*.*" # aws-cognito-jwt-lambda-authorizer (packages/authorizer)
 
 permissions:
   contents: read
