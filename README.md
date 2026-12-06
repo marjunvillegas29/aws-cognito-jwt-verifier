@@ -62,24 +62,26 @@ export async function isSessionValid(accessToken: string): Promise<boolean> {
 
 ```typescript
 import express from "express";
-import { CognitoJwtVerifier } from "aws-cognito-jwt-verifier";
+import { CognitoJwtVerifier, JwtVerificationError } from "aws-cognito-jwt-verifier";
+
+const verifier = new CognitoJwtVerifier({
+  userPoolId: "ap-southeast-1_AbCdEfGhI",
+  tokenUse: "access",
+  clientId: "your-app-client-id",
+});
+await verifier.preload(); // download the keys at startup; fails fast on a wrong pool ID
 
 const app = express();
-const verifier = new CognitoJwtVerifier();
 
 app.use(async (req, res, next) => {
   const token = req.headers.authorization?.replace(/^Bearer /, "");
   if (!token) return res.status(401).json({ message: "Missing token" });
   try {
-    res.locals.user = await verifier.verify(token, {
-      region: "ap-southeast-1",
-      userPoolId: "ap-southeast-1_AbCdEfGhI",
-      tokenUse: "access",
-      clientId: "your-app-client-id",
-    });
+    res.locals.user = await verifier.verify(token);
     next();
-  } catch {
-    res.status(401).json({ message: "Invalid token" });
+  } catch (err) {
+    const status = err instanceof JwtVerificationError ? err.status : 500;
+    res.status(status).json({ message: status === 403 ? "Forbidden" : "Unauthorized" });
   }
 });
 ```
@@ -96,14 +98,42 @@ The package works in both TypeScript and plain JavaScript. It ships compiled Jav
 
 In every example, create **one** verifier and reuse it, so the user pool's public keys stay cached between requests.
 
+### Set options once
+
+Give the `verify()` options to the constructor, and every `verify()` call uses them:
+
+```typescript
+const verifier = new CognitoJwtVerifier({
+  userPoolId: "ap-southeast-1_AbCdEfGhI",
+  tokenUse: "access",
+  clientId: "your-app-client-id",
+});
+
+const payload = await verifier.verify(token);
+```
+
+Options passed to `verify()` override these defaults for that call only, for example `verifier.verify(idToken, { tokenUse: "id" })`. Invalid defaults throw right away in the constructor, so a typo shows up when your app starts, not on the first request. You can also pass every option to `verify()` instead, as in the examples below.
+
+`userPoolId`, `tokenUse` and `clientId` must be set, either in the constructor or in `verify()`. TypeScript can't tell which one you used, so a missing value is reported when the code runs, as `InvalidConfiguration`.
+
+### Preload the keys at startup
+
+```typescript
+await verifier.preload();                       // the constructor's userPoolId(s)
+await verifier.preload("us-east-1_JkLmNoPqR");  // or specific pools
+```
+
+`preload()` downloads the user pools' public keys right away, so the first `verify()` call doesn't wait for them; this helps with AWS Lambda cold starts. It also makes a wrong pool ID (`InvalidConfiguration`) or a network problem (`JwksFetchFailed`) show up at startup. It's optional: without it, keys are downloaded on the first `verify()` call.
+
 `verify()` takes these options:
 
 | Option | Description |
 |---|---|
-| `region` | AWS region of the user pool, e.g. `ap-southeast-1` |
-| `userPoolId` | Cognito user pool ID, e.g. `ap-southeast-1_AbCdEfGhI` |
+| `userPoolId` | Cognito user pool ID, e.g. `ap-southeast-1_AbCdEfGhI`, or an array of them ([several user pools](#several-user-pools)) |
+| `region` | Optional. AWS region of the user pool, e.g. `ap-southeast-1`. The user pool ID already contains it; if you pass it, it must match |
 | `tokenUse` | `"access"`, `"id"`, or `null` to accept both |
 | `clientId` | Your app client ID: a string, an array of strings, or `null` to skip the check |
+| `requiredScopes` | Optional. Scopes the token must **all** have, e.g. `"orders/read"` or `["orders/read", "orders/write"]` ([scope checks](#scope-checks)) |
 
 `tokenUse` and `clientId` are required. A missing or invalid value, such as `tokenUse: "Access"` or `clientId: []`, makes `verify()` reject with reason `InvalidConfiguration` instead of rejecting every token with a misleading reason.
 
@@ -211,7 +241,46 @@ In plain JavaScript, editors such as VS Code still read the bundled type definit
 
 `JwtVerificationError.reason` is one of:
 
-`MalformedToken`, `UnsupportedAlgorithm`, `InvalidIssuer`, `InvalidKid`, `InvalidSignature`, `TokenExpired`, `TokenNotYetValid`, `InvalidTokenUse`, `InvalidClientId`, `JwksFetchFailed`, `InvalidConfiguration`.
+`MalformedToken`, `UnsupportedAlgorithm`, `InvalidIssuer`, `InvalidKid`, `InvalidSignature`, `TokenExpired`, `TokenNotYetValid`, `InvalidTokenUse`, `InvalidClientId`, `InvalidScope`, `JwksFetchFailed`, `InvalidConfiguration`.
+
+`JwtVerificationError.status` gives the HTTP status to answer with:
+
+| `status` | Reasons | Meaning |
+|---|---|---|
+| `401` | every token problem: malformed, wrong signature, expired, wrong issuer, token type or app client | Not signed in, or the session expired: the client should sign in again |
+| `403` | `InvalidScope` | The token is valid, but doesn't allow this action |
+| `500` | `InvalidConfiguration` | The verifier is set up wrongly: a bug on the server |
+| `503` | `JwksFetchFailed` | Cognito's keys couldn't be downloaded: temporary, try again later |
+
+### Several user pools
+
+Pass an array of user pool IDs to accept tokens from any of them. The token's `iss` claim picks the pool, so no extra network requests are made, and each pool's keys are cached separately. The pools can be in different regions.
+
+```typescript
+const payload = await verifier.verify(token, {
+  userPoolId: ["ap-southeast-1_AbCdEfGhI", "us-east-1_JkLmNoPqR"],
+  tokenUse: "access",
+  clientId: ["web-app-client-id", "mobile-app-client-id"],
+});
+console.log(payload.iss); // tells you which pool issued the token
+```
+
+`clientId` applies to all the listed pools. App client IDs are unique across user pools, so list every app client you accept.
+
+### Scope checks
+
+Access tokens carry OAuth scopes in their `scope` claim, for example custom scopes from a resource server such as `orders/read`. With `requiredScopes`, the token must have **every** listed scope, otherwise `verify()` rejects with reason `InvalidScope`:
+
+```typescript
+await verifier.verify(token, {
+  userPoolId: "ap-southeast-1_AbCdEfGhI",
+  tokenUse: "access",
+  clientId: "your-app-client-id",
+  requiredScopes: ["orders/read", "orders/write"],
+});
+```
+
+Scopes are compared exactly: `orders` doesn't match `orders/read`. ID tokens have no scopes, so use `requiredScopes` with access tokens.
 
 ### Options
 

@@ -1,4 +1,5 @@
 import { JwtVerificationError } from "./errors";
+import { issuerFor } from "./issuer";
 import type { CognitoJwtVerifierOptions, FetchLike, VerifyOptions } from "./types";
 
 /** Largest delay Node timers accept; bigger values would fire immediately. */
@@ -64,33 +65,130 @@ function numberOption(
   throw new JwtVerificationError("InvalidConfiguration", range + hint);
 }
 
-/** The token rules from `verify()` options, validated. */
-export interface TokenRules {
+/** The `verify()` options, validated. */
+export interface VerifyRules {
+  /** Issuer URL of every accepted user pool. */
+  issuers: readonly string[];
   tokenUse: VerifyOptions["tokenUse"];
   clientId: readonly string[] | null;
+  requiredScopes: readonly string[];
+}
+
+/** The `verify()` options that can also be set once, as defaults, in the constructor. */
+export const VERIFY_OPTION_NAMES = ["userPoolId", "region", "tokenUse", "clientId", "requiredScopes"] as const;
+
+/** Picks the `verify()` options out of the constructor options, leaving out unset ones. */
+export function pickVerifyDefaults(options: Partial<VerifyOptions>): Partial<VerifyOptions> {
+  return mergeVerifyOptions({}, options);
+}
+
+/** Per-call options override the defaults; an option set to `undefined` doesn't erase a default. */
+export function mergeVerifyOptions(
+  defaults: Partial<VerifyOptions>,
+  // unknown: JavaScript callers can pass anything (e.g. null), whatever the TypeScript types say.
+  overrides: unknown,
+): Partial<VerifyOptions> {
+  const merged: Record<string, unknown> = { ...defaults };
+  if (overrides !== undefined && (typeof overrides !== "object" || overrides === null)) {
+    throw new JwtVerificationError("InvalidConfiguration", "verify() options must be an object");
+  }
+  for (const name of VERIFY_OPTION_NAMES) {
+    const value = (overrides as Record<string, unknown> | undefined)?.[name];
+    if (value !== undefined) merged[name] = value;
+  }
+  return merged;
 }
 
 /**
- * Validates the `tokenUse` and `clientId` options of `verify()`.
+ * Checks the defaults given to the constructor, so mistakes show up when the app starts.
+ * Each default is checked on its own; required ones may still be given per call instead.
+ *
+ * @throws JwtVerificationError with reason `InvalidConfiguration`.
+ */
+export function validateVerifyDefaults(defaults: Partial<VerifyOptions>): void {
+  const { region, userPoolId, tokenUse, clientId, requiredScopes } = defaults as Record<keyof VerifyOptions, unknown>;
+  if (userPoolId !== undefined) resolveIssuers(region, userPoolId);
+  else if (region !== undefined) resolveRegion(region);
+  if (tokenUse !== undefined) resolveTokenUse(tokenUse);
+  if (clientId !== undefined) resolveClientId(clientId);
+  resolveScopes(requiredScopes);
+}
+
+/**
+ * Validates the options of `verify()` (defaults already merged in).
  *
  * A missing or misspelled value would otherwise reject every token with a confusing reason
  * (e.g. "Expected an undefined token"), so it is reported as a configuration error instead.
  *
  * @throws JwtVerificationError with reason `InvalidConfiguration`.
  */
-export function resolveTokenRules(options: VerifyOptions): TokenRules {
+export function resolveVerifyRules(options: Partial<VerifyOptions>): VerifyRules {
   // Read as unknown: JavaScript callers can pass anything, whatever the TypeScript types say.
-  const { tokenUse, clientId } = options as { tokenUse: unknown; clientId: unknown };
-  if (tokenUse !== "access" && tokenUse !== "id" && tokenUse !== null) {
-    throw new JwtVerificationError("InvalidConfiguration", 'tokenUse must be "access", "id" or null');
-  }
-  if (clientId === null) return { tokenUse, clientId: null };
-  const list: unknown[] = Array.isArray(clientId) ? clientId : [clientId];
-  if (list.length === 0 || !list.every((id) => typeof id === "string" && id.length > 0)) {
+  const { region, userPoolId, tokenUse, clientId, requiredScopes } = options as Record<keyof VerifyOptions, unknown>;
+  return {
+    issuers: resolveIssuers(region, userPoolId),
+    tokenUse: resolveTokenUse(tokenUse),
+    clientId: resolveClientId(clientId),
+    requiredScopes: resolveScopes(requiredScopes),
+  };
+}
+
+/** Issuer URLs of the given user pool(s). */
+export function resolveIssuers(region: unknown, userPoolId: unknown): string[] {
+  const pools = stringList(userPoolId);
+  if (!pools) {
     throw new JwtVerificationError(
       "InvalidConfiguration",
-      "clientId must be a non-empty string, a non-empty array of non-empty strings, or null",
+      "userPoolId must be a user pool ID or a non-empty array of user pool IDs (in verify() or the constructor)",
     );
   }
-  return { tokenUse, clientId: list as string[] };
+  return [...new Set(pools.map((pool) => issuerFor(resolveRegion(region), pool)))];
+}
+
+function resolveRegion(region: unknown): string | undefined {
+  if (region !== undefined && typeof region !== "string") {
+    throw new JwtVerificationError("InvalidConfiguration", "Invalid region");
+  }
+  return region;
+}
+
+function resolveTokenUse(tokenUse: unknown): VerifyOptions["tokenUse"] {
+  if (tokenUse !== "access" && tokenUse !== "id" && tokenUse !== null) {
+    throw new JwtVerificationError(
+      "InvalidConfiguration",
+      'tokenUse must be "access", "id" or null (in verify() or the constructor)',
+    );
+  }
+  return tokenUse;
+}
+
+function resolveClientId(clientId: unknown): string[] | null {
+  const clients = clientId === null ? null : stringList(clientId);
+  if (clients === undefined) {
+    throw new JwtVerificationError(
+      "InvalidConfiguration",
+      "clientId must be a non-empty string, a non-empty array of non-empty strings, or null (in verify() or the constructor)",
+    );
+  }
+  return clients;
+}
+
+function resolveScopes(requiredScopes: unknown): string[] {
+  const scopes = requiredScopes === undefined ? [] : stringList(requiredScopes);
+  if (!scopes || scopes.some((scope) => /\s/.test(scope))) {
+    throw new JwtVerificationError(
+      "InvalidConfiguration",
+      "requiredScopes must be a scope or a non-empty array of scopes, without spaces",
+    );
+  }
+  return scopes;
+}
+
+/** A non-empty string, or a non-empty array of non-empty strings, as a list; otherwise undefined. */
+function stringList(value: unknown): string[] | undefined {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  if (list.length === 0 || !list.every((item) => typeof item === "string" && item.length > 0)) {
+    return undefined;
+  }
+  return list as string[];
 }

@@ -35,18 +35,35 @@ export type FetchLike = (
 
 /** Options for `CognitoJwtVerifier.verify()`. */
 export interface VerifyOptions {
-  /** AWS region of the user pool, e.g. `ap-southeast-1`. */
-  region: string;
-  /** Cognito user pool ID, e.g. `ap-southeast-1_AbCdEfGhI`. */
-  userPoolId: string;
+  /**
+   * Cognito user pool ID, e.g. `ap-southeast-1_AbCdEfGhI`, or several: a token from any of them
+   * is accepted (its `iss` claim picks the pool).
+   */
+  userPoolId: string | string[];
+  /**
+   * AWS region of the user pool, e.g. `ap-southeast-1`. Optional: the pool ID already contains it.
+   * When given, it must match the region in every pool ID.
+   */
+  region?: string;
   /** Required `token_use` claim. Pass `null` to accept both access and ID tokens. */
   tokenUse: "access" | "id" | null;
   /** Allowed app client ID(s), checked against `client_id` (access) or `aud` (ID). `null` skips the check. */
   clientId: string | string[] | null;
+  /**
+   * OAuth scopes the token must have, e.g. `"orders/read"` or `["orders/read", "orders/write"]`.
+   * The token's `scope` claim must contain **all** of them. Only access tokens have scopes.
+   */
+  requiredScopes?: string | string[];
 }
 
-/** Options for the `CognitoJwtVerifier` constructor. */
-export interface CognitoJwtVerifierOptions {
+/**
+ * Options for the `CognitoJwtVerifier` constructor.
+ *
+ * Besides the settings below, it takes any `verify()` option (`userPoolId`, `region`, `tokenUse`,
+ * `clientId`, `requiredScopes`) as a default for every `verify()` call. Options passed to
+ * `verify()` override these defaults.
+ */
+export interface CognitoJwtVerifierOptions extends Partial<VerifyOptions> {
   /** How long a downloaded JWKS is reused, in ms. A number of 0 or more. Default: 1 hour. */
   jwksCacheTtlMs?: number;
   /** Timeout for the JWKS request, in ms. A number above 0. Default: 5 seconds. */

@@ -4,10 +4,17 @@
 
 ### Added
 
+- **Set options once:** the constructor takes the `verify()` options (`userPoolId`, `region`, `tokenUse`, `clientId`, `requiredScopes`) as defaults, so `verify(token)` needs no options. Options passed to `verify()` override them, and invalid defaults throw in the constructor. The legacy `checkJwt()` ignores these defaults.
+- **`preload()`** downloads the user pools' public keys at startup, so the first request doesn't wait and setup mistakes show up immediately.
+- **`JwtVerificationError.status`:** the HTTP status to answer with (`401`, `403`, `500` or `503`).
+- **Several user pools:** `userPoolId` accepts an array. A token from any listed pool is accepted, and the token's `iss` claim picks the pool.
+- **`region` is now optional,** because it's part of the user pool ID. If given, it must match the pool ID's region; a mismatch, which could never verify a token before, now rejects with `InvalidConfiguration`.
+- **Scope checks:** the `requiredScopes` option requires the token to have every listed scope (new reason `InvalidScope`).
 - Runs in browsers and on edge runtimes (Cloudflare Workers, Vercel and Next.js Edge, Deno, Bun) as well as Node.js. The library now uses only web standards (Web Crypto, `fetch`, `atob`/`btoa`, `TextEncoder`/`TextDecoder`) instead of Node.js's `crypto` module and `Buffer`. The API is unchanged.
 
 ### Changed
 
+- In TypeScript, all `verify()` options are now optional, because they can come from the constructor. A missing `userPoolId`, `tokenUse` or `clientId` is still rejected, with `InvalidConfiguration`, but when the code runs rather than at compile time.
 - `verify()` now validates its `tokenUse` and `clientId` options. A missing or invalid value, such as `tokenUse: undefined`, `tokenUse: "Access"` or `clientId: []`, rejects with reason `InvalidConfiguration`. Before, every token was rejected with a misleading reason such as `InvalidTokenUse` or `InvalidClientId`.
 - Tokens must have the `token_use` (`"access"` or `"id"`), `sub` and `iat` claims; otherwise they are rejected as `MalformedToken`. Every Cognito token has them, so this only makes the returned `CognitoJwtPayload` type accurate.
 
