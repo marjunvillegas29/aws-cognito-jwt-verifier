@@ -1,6 +1,6 @@
 {
   "name": "aws-cognito-jwt-authorizer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "API Gateway Lambda authorizer for AWS Cognito tokens: REST, HTTP and WebSocket APIs, with group and scope checks. Built on aws-cognito-jwt-verifier.",
   "keywords": [
     "aws",
