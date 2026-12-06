@@ -1,0 +1,55 @@
+{
+  "name": "aws-cognito-jwt-authorizer",
+  "version": "0.1.0",
+  "description": "API Gateway Lambda authorizer for AWS Cognito tokens: REST, HTTP and WebSocket APIs, with group and scope checks. Built on aws-cognito-jwt-verifier.",
+  "keywords": [
+    "aws",
+    "cognito",
+    "jwt",
+    "lambda",
+    "authorizer",
+    "api gateway",
+    "lambda authorizer",
+    "websocket",
+    "serverless",
+    "aws-cognito-jwt-verifier"
+  ],
+  "author": "Marjun Villegas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marjunvillegas29/aws-cognito-jwt-verifier.git",
+    "directory": "packages/authorizer"
+  },
+  "homepage": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/tree/master/packages/authorizer#readme",
+  "bugs": {
+    "url": "https://github.com/marjunvillegas29/aws-cognito-jwt-verifier/issues"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc",
+    "typecheck": "npm run build --prefix ../.. && tsc --noEmit",
+    "test": "npm run build --prefix ../.. && npm run build --prefix ../testing && npm run build && node --test test/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "aws-cognito-jwt-verifier": "^2.3.0"
+  }
+}

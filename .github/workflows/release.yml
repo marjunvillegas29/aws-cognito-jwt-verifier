@@ -6,6 +6,7 @@ on:
       - "v*.*.*" # aws-cognito-jwt-verifier (repo root)
       - "testing-v*.*.*" # aws-cognito-jwt-tester (packages/testing)
       - "middleware-v*.*.*" # aws-cognito-jwt-middleman (packages/middleware)
+      - "authorizer-v*.*.*" # aws-cognito-jwt-authorizer (packages/authorizer)
 
 permissions:
   contents: read
@@ -55,6 +56,7 @@ jobs:
           case "$GITHUB_REF_NAME" in
             testing-v*) echo "dir=packages/testing" >> "$GITHUB_OUTPUT" ;;
             middleware-v*) echo "dir=packages/middleware" >> "$GITHUB_OUTPUT" ;;
+            authorizer-v*) echo "dir=packages/authorizer" >> "$GITHUB_OUTPUT" ;;
             *) echo "dir=." >> "$GITHUB_OUTPUT" ;;
           esac
 
