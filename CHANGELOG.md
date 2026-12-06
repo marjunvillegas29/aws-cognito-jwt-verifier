@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `verify()` now validates its `tokenUse` and `clientId` options. A missing or invalid value, such as `tokenUse: undefined`, `tokenUse: "Access"` or `clientId: []`, rejects with reason `InvalidConfiguration`. Before, every token was rejected with a misleading reason such as `InvalidTokenUse` or `InvalidClientId`.
+- Tokens must have the `token_use` (`"access"` or `"id"`), `sub` and `iat` claims; otherwise they are rejected as `MalformedToken`. Every Cognito token has them, so this only makes the returned `CognitoJwtPayload` type accurate.
+
+### Security
+
+- Tokens with a `crit` header are rejected, as RFC 7515 requires for unsupported extensions. Cognito never sets this header.
+- Keys in the user pool's key set marked for another purpose (`use` other than `sig`) or another algorithm (`alg` other than `RS256`) are ignored.
+
 ## 2.0.0
 
 A rewrite of the library with no runtime dependencies. Code written for 1.x keeps working: `checkJwt()` and `getPublicKey()` keep their signatures, and `checkJwt()` keeps its JSON string result.

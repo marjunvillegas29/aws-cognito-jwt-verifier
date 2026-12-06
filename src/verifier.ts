@@ -2,7 +2,7 @@ import { assertClaims, assertIssuer } from "./claims";
 import { issuerFor, parseIssuerUrl } from "./issuer";
 import { JwksCache } from "./jwks";
 import { legacyFailure, legacySuccess } from "./legacy";
-import { resolveOptions } from "./options";
+import { resolveOptions, resolveTokenRules } from "./options";
 import type { ResolvedOptions } from "./options";
 import { assertValidSignature, decodeToken, readKeyId } from "./token";
 import type { CognitoJwtPayload, CognitoJwtVerifierOptions, Jwk, VerifyOptions } from "./types";
@@ -27,6 +27,7 @@ export class CognitoJwtVerifier {
 
   async verify(token: string, options: VerifyOptions): Promise<CognitoJwtPayload> {
     const issuer = issuerFor(options.region, options.userPoolId);
+    const rules = resolveTokenRules(options);
     const decoded = decodeToken(token, this.#options.maxTokenLength);
     const kid = readKeyId(decoded.header);
     // Checked before downloading keys, so tokens from other issuers cost no network request.
@@ -37,8 +38,8 @@ export class CognitoJwtVerifier {
 
     return assertClaims(decoded.payload, {
       clockToleranceSec: this.#options.clockToleranceSec,
-      tokenUse: options.tokenUse,
-      clientId: options.clientId,
+      tokenUse: rules.tokenUse,
+      clientId: rules.clientId,
     });
   }
 

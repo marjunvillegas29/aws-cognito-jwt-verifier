@@ -61,3 +61,27 @@ test("rejects garbage and bad configuration", async () => {
   await rejectsWith(v.verify(makeToken(), { ...opts, region: "evil.com/x?" }), "InvalidConfiguration");
   await rejectsWith(v.verify(makeToken(), { ...opts, userPoolId: "../../x" }), "InvalidConfiguration");
 });
+
+test("requires the claims every Cognito token has: token_use, sub and iat", async () => {
+  const v = new CognitoJwtVerifier({ fetch: mockFetch() });
+  const anyToken = { ...opts, tokenUse: null, clientId: null };
+  for (const claims of [
+    { token_use: undefined },
+    { token_use: "refresh" },
+    { token_use: 1 },
+    { sub: undefined },
+    { sub: 123 },
+    { iat: undefined },
+    { iat: "1700000000" },
+  ]) {
+    await assert.rejects(
+      v.verify(makeToken(claims), anyToken),
+      (e) => e.reason === "MalformedToken",
+      JSON.stringify(claims),
+    );
+  }
+  const payload = await v.verify(makeToken(), anyToken);
+  assert.equal(typeof payload.sub, "string");
+  assert.equal(typeof payload.iat, "number");
+  assert.ok(["access", "id"].includes(payload.token_use));
+});

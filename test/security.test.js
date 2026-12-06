@@ -57,3 +57,13 @@ test("error messages never repeat values from the token", async () => {
     assert.ok(!legacy.message.includes("script"), legacy.message);
   }
 });
+
+test("rejects tokens with a crit header", async () => {
+  const v = new CognitoJwtVerifier({ fetch: mockFetch() });
+  for (const crit of [["exp"], [], "b64"]) {
+    await assert.rejects(
+      v.verify(makeToken({}, { header: { crit } }), opts),
+      (e) => e.reason === "MalformedToken" && e.message === "Unsupported crit header",
+    );
+  }
+});

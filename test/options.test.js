@@ -46,3 +46,41 @@ test("an expired token is never accepted because of the clock tolerance option",
     await rejectsWith(v.verify(makeToken({ exp: yearAgo }), opts), "TokenExpired");
   }
 });
+
+test("verify() rejects tokenUse and clientId values that would reject every token", async () => {
+  const f = mockFetch();
+  const v = new CognitoJwtVerifier({ fetch: f });
+  const bad = [
+    { tokenUse: undefined },
+    { tokenUse: "Access" },
+    { tokenUse: "" },
+    { clientId: undefined },
+    { clientId: "" },
+    { clientId: [] },
+    { clientId: ["client-a", ""] },
+    { clientId: ["client-a", 42] },
+    { clientId: 42 },
+  ];
+  for (const override of bad) {
+    await assert.rejects(
+      v.verify(makeToken(), { ...opts, ...override }),
+      (e) =>
+        e instanceof JwtVerificationError &&
+        e.reason === "InvalidConfiguration" &&
+        /^(tokenUse|clientId) must be/.test(e.message),
+      JSON.stringify(override),
+    );
+  }
+  assert.equal(f.calls.length, 0, "configuration errors are reported before any key download");
+});
+
+test("verify() accepts every valid tokenUse and clientId form", async () => {
+  const v = new CognitoJwtVerifier({ fetch: mockFetch() });
+  for (const override of [
+    { tokenUse: "access", clientId: "client-a" },
+    { tokenUse: null, clientId: null },
+    { tokenUse: "access", clientId: ["other", "client-a"] },
+  ]) {
+    await v.verify(makeToken(), { ...opts, ...override });
+  }
+});

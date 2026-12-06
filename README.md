@@ -86,6 +86,8 @@ In every example, create **one** verifier and reuse it, so the user pool's publi
 | `tokenUse` | `"access"`, `"id"`, or `null` to accept both |
 | `clientId` | Your app client ID: a string, an array of strings, or `null` to skip the check |
 
+`tokenUse` and `clientId` are required. A missing or invalid value, such as `tokenUse: "Access"` or `clientId: []`, makes `verify()` reject with reason `InvalidConfiguration` instead of rejecting every token with a misleading reason.
+
 ### TypeScript
 
 ```typescript

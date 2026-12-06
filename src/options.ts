@@ -1,5 +1,5 @@
 import { JwtVerificationError } from "./errors";
-import type { CognitoJwtVerifierOptions, FetchLike } from "./types";
+import type { CognitoJwtVerifierOptions, FetchLike, VerifyOptions } from "./types";
 
 /** Largest delay Node timers accept; bigger values would fire immediately. */
 const MAX_TIMER_MS = 2_147_483_647;
@@ -62,4 +62,35 @@ function numberOption(
       : `${name} must be a number from ${min} to ${max}`;
   const hint = typeof value === "string" ? " (got a string: convert it with Number())" : "";
   throw new JwtVerificationError("InvalidConfiguration", range + hint);
+}
+
+/** The token rules from `verify()` options, validated. */
+export interface TokenRules {
+  tokenUse: VerifyOptions["tokenUse"];
+  clientId: readonly string[] | null;
+}
+
+/**
+ * Validates the `tokenUse` and `clientId` options of `verify()`.
+ *
+ * A missing or misspelled value would otherwise reject every token with a confusing reason
+ * (e.g. "Expected an undefined token"), so it is reported as a configuration error instead.
+ *
+ * @throws JwtVerificationError with reason `InvalidConfiguration`.
+ */
+export function resolveTokenRules(options: VerifyOptions): TokenRules {
+  // Read as unknown: JavaScript callers can pass anything, whatever the TypeScript types say.
+  const { tokenUse, clientId } = options as { tokenUse: unknown; clientId: unknown };
+  if (tokenUse !== "access" && tokenUse !== "id" && tokenUse !== null) {
+    throw new JwtVerificationError("InvalidConfiguration", 'tokenUse must be "access", "id" or null');
+  }
+  if (clientId === null) return { tokenUse, clientId: null };
+  const list: unknown[] = Array.isArray(clientId) ? clientId : [clientId];
+  if (list.length === 0 || !list.every((id) => typeof id === "string" && id.length > 0)) {
+    throw new JwtVerificationError(
+      "InvalidConfiguration",
+      "clientId must be a non-empty string, a non-empty array of non-empty strings, or null",
+    );
+  }
+  return { tokenUse, clientId: list as string[] };
 }

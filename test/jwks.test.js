@@ -85,3 +85,20 @@ test("downloads the keys without following redirects", async () => {
   assert.equal(init.redirect, "error");
   assert.ok(init.signal, "has a timeout signal");
 });
+
+test("only uses keys meant for RS256 signatures", async () => {
+  for (const [label, jwk, accepted] of [
+    ["use: enc", { ...key1.jwk, use: "enc" }, false],
+    ["alg: RS512", { ...key1.jwk, alg: "RS512" }, false],
+    ["alg: PS256", { ...key1.jwk, alg: "PS256" }, false],
+    ["no use or alg", { ...key1.jwk, use: undefined, alg: undefined }, true],
+    ["use: sig, alg: RS256", key1.jwk, true],
+  ]) {
+    const v = new CognitoJwtVerifier({ fetch: mockFetch([jwk]) });
+    const outcome = await v.verify(makeToken(), opts).then(
+      () => "accepted",
+      (e) => e.reason,
+    );
+    assert.equal(outcome, accepted ? "accepted" : "InvalidKid", label);
+  }
+});

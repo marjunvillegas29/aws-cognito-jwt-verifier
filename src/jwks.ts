@@ -138,6 +138,8 @@ function parseKeys(body: unknown, url: string): Map<string, PublicKey> {
   const keys = new Map<string, PublicKey>();
   for (const jwk of list as (Jwk | null)[]) {
     if (jwk?.kty !== "RSA" || typeof jwk.kid !== "string") continue;
+    // Only keys meant for RS256 signatures (a key without `use` or `alg` is accepted, as the spec allows).
+    if ((jwk.use !== undefined && jwk.use !== "sig") || (jwk.alg !== undefined && jwk.alg !== "RS256")) continue;
     try {
       keys.set(jwk.kid, { jwk, key: createPublicKey({ key: jwk as JsonWebKey, format: "jwk" }) });
     } catch {

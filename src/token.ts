@@ -42,6 +42,11 @@ export function readKeyId(header: JsonObject): string {
   if (header.alg !== "RS256") {
     throw new JwtVerificationError("UnsupportedAlgorithm", "Unsupported algorithm");
   }
+  // RFC 7515: a `crit` header lists extensions the receiver must understand. We support none,
+  // and Cognito never sets it, so any token carrying it is rejected.
+  if (header.crit !== undefined) {
+    throw new JwtVerificationError("MalformedToken", "Unsupported crit header");
+  }
   if (typeof header.kid !== "string") {
     throw new JwtVerificationError("InvalidKid", "Token header has no kid");
   }

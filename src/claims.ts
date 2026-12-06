@@ -12,7 +12,8 @@ export function assertIssuer(payload: JsonObject, issuer: string): void {
 export interface ClaimRules {
   clockToleranceSec: number;
   tokenUse: VerifyOptions["tokenUse"];
-  clientId: VerifyOptions["clientId"];
+  /** Allowed app client IDs, already validated; `null` skips the check. */
+  clientId: readonly string[] | null;
 }
 
 export function assertClaims(
@@ -32,15 +33,22 @@ export function assertClaims(
     throw new JwtVerificationError("TokenNotYetValid", "Token not active yet");
   }
 
+  // Every Cognito token has these; checking them makes the returned CognitoJwtPayload type true.
+  if (payload.token_use !== "access" && payload.token_use !== "id") {
+    throw new JwtVerificationError("MalformedToken", "Token has no valid token_use claim");
+  }
+  if (typeof payload.sub !== "string" || typeof payload.iat !== "number") {
+    throw new JwtVerificationError("MalformedToken", "Token is missing the sub or iat claim");
+  }
+
   if (tokenUse !== null && payload.token_use !== tokenUse) {
     throw new JwtVerificationError("InvalidTokenUse", `Expected an ${tokenUse} token`);
   }
 
   if (clientId !== null) {
-    const allowed = Array.isArray(clientId) ? clientId : [clientId];
     // Cognito puts the app client in `client_id` for access tokens and in `aud` for ID tokens.
     const actual = payload.token_use === "id" ? payload.aud : payload.client_id;
-    if (typeof actual !== "string" || !allowed.includes(actual)) {
+    if (typeof actual !== "string" || !clientId.includes(actual)) {
       throw new JwtVerificationError("InvalidClientId", "Client ID not allowed");
     }
   }
