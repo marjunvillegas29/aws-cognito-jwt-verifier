@@ -1,6 +1,6 @@
 {
   "name": "aws-cognito-jwt-verifier",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "description": "Verify AWS Cognito JWTs (access and ID tokens) in Node.js. Zero dependencies, TypeScript types included.",
   "keywords": [
     "aws",
